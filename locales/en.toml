@@ -39,6 +39,7 @@ tab_switch = "[Tab] Switch"
 save_key = "[S] Save"
 lang_key = "[L] Lang"
 quit_key = "[Q] Quit"
+san_repair = "[Space] Repair SAN"
 
 # === Cultist Names ===
 [cultists]

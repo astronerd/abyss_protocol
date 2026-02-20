@@ -98,13 +98,14 @@ impl Renderer {
         self.render_resource_bar(frame, layout.resource_bar, app);
         self.render_keybind_bar(frame, layout.keybind_bar, app);
 
-        // 阶段 2：tachyonfx 事件特效叠加
-        let full_area = frame.area();
-        let elapsed = tachyonfx::Duration::from_millis(100); // 10 FPS
-        app.animation.process_effects(elapsed, frame.buffer_mut(), full_area);
+        // 阶段 2：tachyonfx 事件特效（已禁用，避免全局闪烁）
+        // let full_area = frame.area();
+        // let elapsed = tachyonfx::Duration::from_millis(100);
+        // app.animation.process_effects(elapsed, frame.buffer_mut(), full_area);
 
         // 阶段 3：SAN 腐蚀后处理
-        app.animation.san_corruption.apply(frame.buffer_mut(), full_area);
+        let san_area = frame.area();
+        app.animation.san_corruption.apply(frame.buffer_mut(), san_area);
 
         // 浮层渲染（在动画之上）
         if app.show_help {
@@ -374,6 +375,7 @@ impl Renderer {
 
         let keys = [
             "keybinds.tab_switch",
+            "keybinds.san_repair",
             "keybinds.save_key",
             "keybinds.lang_key",
             "keybinds.quit_key",

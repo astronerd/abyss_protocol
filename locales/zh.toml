@@ -39,6 +39,7 @@ tab_switch = "[Tab] 切换"
 save_key = "[S] 存档"
 lang_key = "[L] 语言"
 quit_key = "[Q] 退出"
+san_repair = "[Space] 修复SAN"
 
 # === 信徒名称 ===
 [cultists]

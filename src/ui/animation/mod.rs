@@ -92,64 +92,32 @@ impl AnimationState {
         });
     }
 
-    /// Token 闪白：1 秒冷却，避免 mock 模式下持续闪烁
-    /// 需求 9.1, 9.2
-    pub fn trigger_token_flash(&mut self, area: Rect) {
-        if self.token_flash_cooldown > 0.0 {
-            return; // 冷却中，跳过
-        }
-        self.token_flash_cooldown = 1.0; // 1 秒冷却
-        self.effects.retain(|_| false); // 清除旧 token flash
-        self.effects.push(token_flash_effect(area));
-    }
+    /// Token 闪白（已禁用：全局闪烁效果）
+    pub fn trigger_token_flash(&mut self, _area: Rect) {}
 
-    /// 购买信徒滑入效果
-    /// 需求 10.1
-    pub fn trigger_purchase_slide(&mut self, area: Rect) {
-        self.effects.push(purchase_slide_effect(area));
-    }
+    /// 购买信徒滑入效果（已禁用）
+    pub fn trigger_purchase_slide(&mut self, _area: Rect) {}
 
-    /// 购买节点价格闪绿效果
-    /// 需求 11.1
-    pub fn trigger_node_price_flash(&mut self, area: Rect) {
-        self.effects.push(node_price_flash_effect(area));
-    }
+    /// 购买节点价格闪绿效果（已禁用）
+    pub fn trigger_node_price_flash(&mut self, _area: Rect) {}
 
-    /// 信徒合成动画
-    /// 需求 12.1
-    pub fn trigger_fusion(&mut self, area: Rect) {
-        self.effects.push(fusion_effect(area));
-    }
+    /// 信徒合成动画（已禁用）
+    pub fn trigger_fusion(&mut self, _area: Rect) {}
 
-    /// 变异事件全屏脉冲
-    /// 需求 13.1
-    pub fn trigger_mutation_pulse(&mut self, area: Rect) {
-        self.effects.push(mutation_pulse_effect(area));
-    }
+    /// 变异事件全屏脉冲（已禁用）
+    pub fn trigger_mutation_pulse(&mut self, _area: Rect) {}
 
-    /// SAN 修复闪绿
-    /// 需求 14.1
-    pub fn trigger_san_repair_flash(&mut self, area: Rect) {
-        self.effects.push(san_repair_flash_effect(area));
-    }
+    /// SAN 修复闪绿（已禁用）
+    pub fn trigger_san_repair_flash(&mut self, _area: Rect) {}
 
-    /// 协同激活波纹效果
-    /// 需求 15.1
-    pub fn trigger_synergy_ripple(&mut self, area: Rect) {
-        self.effects.push(synergy_ripple_effect(area));
-    }
+    /// 协同激活波纹效果（已禁用）
+    pub fn trigger_synergy_ripple(&mut self, _area: Rect) {}
 
-    /// 成就解锁横幅
-    /// 需求 16.1
-    pub fn trigger_achievement_banner(&mut self, area: Rect) {
-        self.effects.push(achievement_banner_effect(area));
-    }
+    /// 成就解锁横幅（已禁用）
+    pub fn trigger_achievement_banner(&mut self, _area: Rect) {}
 
-    /// 维度解锁全屏特效
-    /// 需求 17.1
-    pub fn trigger_dimension_unlock(&mut self, area: Rect) {
-        self.effects.push(dimension_unlock_effect(area));
-    }
+    /// 维度解锁全屏特效（已禁用）
+    pub fn trigger_dimension_unlock(&mut self, _area: Rect) {}
 
     /// 触发崩溃序列
     /// 需求 22.1
