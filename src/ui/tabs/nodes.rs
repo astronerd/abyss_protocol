@@ -206,11 +206,16 @@ fn render_node_list(f: &mut Frame, area: Rect, app: &App, theme: &Theme) {
         flat_index += 1;
     }
 
-    let widget = Paragraph::new(lines);
+    // 滚动：让选中项保持在可视区域中间
+    let scroll_offset = if app.node_selected > 2 {
+        // 每个节点约占 2-3 行，粗略估算
+        ((app.node_selected as u16).saturating_sub(2)) * 2
+    } else {
+        0
+    };
+    let widget = Paragraph::new(lines).scroll((scroll_offset, 0));
     f.render_widget(widget, inner);
 }
-
-/// 根据批量模式计算价格显示
 fn format_batch_price(
     node_id: NodeId,
     owned: u32,

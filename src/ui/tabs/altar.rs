@@ -60,10 +60,16 @@ fn render_cultist_visualization(f: &mut Frame, area: Rect, app: &App, theme: &Th
         return;
     }
 
+    // 如果祭坛动画有信徒，使用动画渲染
+    if !app.animation.altar.cultists.is_empty() {
+        app.animation.altar.render(f, inner, theme);
+        return;
+    }
+
+    // 否则使用静态网格渲染（初始状态/无信徒时）
     let width = inner.width as usize;
     let height = inner.height as usize;
 
-    // 收集所有信徒符号及其颜色
     let mut symbols: Vec<(String, Style)> = Vec::new();
     for tier in CultistTier::ALL.iter() {
         let data = tier.data();
@@ -75,7 +81,6 @@ fn render_cultist_visualization(f: &mut Frame, area: Rect, app: &App, theme: &Th
         }
     }
 
-    // 如果没有信徒，显示空提示
     if symbols.is_empty() {
         let empty_msg = Paragraph::new("...")
             .style(Style::default().fg(theme.locked))
@@ -84,24 +89,6 @@ fn render_cultist_visualization(f: &mut Frame, area: Rect, app: &App, theme: &Th
         return;
     }
 
-    // SAN 腐蚀效果：低 SAN 时随机替换部分符号
-    let corruption_chars = ['▓', '░', '█', '▒', '╳', '?', '!', '~'];
-    if san < 40.0 {
-        let corruption_rate = ((40.0 - san) / 40.0).clamp(0.0, 0.8);
-        let corrupt_count =
-            (symbols.len() as f64 * corruption_rate) as usize;
-        // 使用确定性模式（基于索引）避免每帧闪烁
-        for i in 0..corrupt_count.min(symbols.len()) {
-            let idx = (i * 7 + 3) % symbols.len();
-            let char_idx = (idx * 13) % corruption_chars.len();
-            symbols[idx] = (
-                corruption_chars[char_idx].to_string(),
-                Style::default().fg(theme.blood_red),
-            );
-        }
-    }
-
-    // 将符号填充到网格中（每个符号占 2 字符宽度以保持间距）
     let cols = width / 2;
     if cols == 0 {
         return;

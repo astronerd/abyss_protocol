@@ -12,13 +12,13 @@ pub const BORDER_FLICKER_INTERVAL: f64 = 30.0;
 /// 边框闪烁持续时间（秒）
 pub const BORDER_FLICKER_DURATION: f64 = 0.2;
 /// 符文替换比例，40-59 级
-pub const RUNE_REPLACE_PCT: f64 = 0.05;
+pub const RUNE_REPLACE_PCT: f64 = 0.01;
 /// 符文位置刷新间隔（秒）
 pub const RUNE_REFRESH_INTERVAL: f64 = 2.0;
 /// 乱码替换比例，20-39 级
-pub const GLITCH_REPLACE_PCT: f64 = 0.15;
+pub const GLITCH_REPLACE_PCT: f64 = 0.03;
 /// Zalgo 替换比例，1-19 级
-pub const ZALGO_REPLACE_PCT: f64 = 0.30;
+pub const ZALGO_REPLACE_PCT: f64 = 0.05;
 /// 边框跳动间隔（秒），20-39 级
 pub const BORDER_JUMP_INTERVAL: f64 = 0.5;
 
@@ -218,9 +218,9 @@ impl SanCorruptionState {
                 self.border_jump_timer = 0.0;
             }
 
-            // 行偏移缓存（随机选择一些行进行偏移）
+            // 行偏移缓存（随机选择少量行进行偏移）
             let num_lines = (screen_area.height as usize).max(1);
-            let offset_count = (num_lines as f64 * 0.1).ceil() as usize; // 约 10% 的行
+            let offset_count = (num_lines as f64 * 0.03).ceil() as usize; // 约 3% 的行
             self.line_offsets.clear();
             for _ in 0..offset_count {
                 let y = rng.gen_range(0..screen_area.height);
@@ -301,29 +301,20 @@ impl SanCorruptionState {
                 }
             }
 
-            // 边框跳动：计时器前半段时替换边框字符
+            // 边框跳动：计时器前半段时替换少量边框字符
             if self.border_jump_timer < BORDER_JUMP_INTERVAL / 2.0 {
-                // 随机替换部分边框字符为其他边框字符
-                let border_chars = ['│', '┤', '├', '─', '┐', '└', '┘', '┌', '╭', '╮', '╯', '╰'];
-                // 顶边和底边
-                for x in area.x..x_max {
-                    for &y in &[area.y, y_max.saturating_sub(1)] {
-                        if y < y_max {
-                            let idx = ((x as usize) * 7 + (y as usize) * 13) % border_chars.len();
-                            if let Some(cell) = buf.cell_mut(Position::new(x, y)) {
-                                cell.set_symbol(&border_chars[idx].to_string());
-                            }
-                        }
-                    }
-                }
-                // 左边和右边
-                for y in area.y..y_max {
-                    for &x in &[area.x, x_max.saturating_sub(1)] {
-                        if x < x_max {
-                            let idx = ((x as usize) * 11 + (y as usize) * 3) % border_chars.len();
-                            if let Some(cell) = buf.cell_mut(Position::new(x, y)) {
-                                cell.set_symbol(&border_chars[idx].to_string());
-                            }
+                let border_chars = ['│', '┤', '├', '─', '┐', '└', '┘', '┌'];
+                // 只替换四个角
+                for &(x, y) in &[
+                    (area.x, area.y),
+                    (x_max.saturating_sub(1), area.y),
+                    (area.x, y_max.saturating_sub(1)),
+                    (x_max.saturating_sub(1), y_max.saturating_sub(1)),
+                ] {
+                    if x < x_max && y < y_max {
+                        let idx = ((x as usize) * 7 + (y as usize) * 13) % border_chars.len();
+                        if let Some(cell) = buf.cell_mut(Position::new(x, y)) {
+                            cell.set_symbol(&border_chars[idx].to_string());
                         }
                     }
                 }
@@ -383,15 +374,15 @@ impl SanCorruptionState {
             }
         }
 
-        // ── Extreme (1-19): Zalgo 化 + 紫色偏移 ──
+        // ── Extreme (1-19): Zalgo 化 + 边框紫色偏移 ──
         if self.current_level >= SanCorruptionLevel::Extreme {
             // Zalgo 化：在指定位置的字符后追加组合字符
             for &(x, y) in &self.zalgo_positions {
                 if x >= area.x && x < x_max && y >= area.y && y < y_max {
                     if let Some(cell) = buf.cell_mut(Position::new(x, y)) {
                         let mut sym = cell.symbol().to_string();
-                        // 追加 1-3 个 Zalgo 组合字符
-                        let count = ((x as usize + y as usize) % 3) + 1;
+                        // 追加 1-2 个 Zalgo 组合字符（减少数量保持可读性）
+                        let count = ((x as usize + y as usize) % 2) + 1;
                         for i in 0..count {
                             let idx = ((x as usize) * 41 + (y as usize) * 59 + i * 23) % ZALGO_COMBINING.len();
                             sym.push(ZALGO_COMBINING[idx]);
@@ -401,14 +392,8 @@ impl SanCorruptionState {
                 }
             }
 
-            // 紫色偏移：对所有 cell 的前景色施加紫色偏移
-            for y in area.y..y_max {
-                for x in area.x..x_max {
-                    if let Some(cell) = buf.cell_mut(Position::new(x, y)) {
-                        cell.set_fg(Self::purple_tint(cell.fg));
-                    }
-                }
-            }
+            // 紫色偏移：只影响边框，不影响内容可读性
+            Self::apply_border_dim(buf, area, x_max, y_max, Color::Rgb(160, 50, 200));
         }
     }
 

@@ -42,6 +42,8 @@ pub struct AnimationState {
     pub heartbeat: TokenHeartbeat,
     /// 累计时间（秒），用于驱动常驻动画
     pub elapsed_secs: f64,
+    /// Token flash 冷却计时器（秒），> 0 时不触发新的 flash
+    pub token_flash_cooldown: f64,
 }
 
 impl AnimationState {
@@ -54,6 +56,7 @@ impl AnimationState {
             altar: AltarAnimations::new(),
             heartbeat: TokenHeartbeat::new(DEFAULT_HEARTBEAT_WIDTH),
             elapsed_secs: 0.0,
+            token_flash_cooldown: 0.0,
         }
     }
 
@@ -72,6 +75,7 @@ impl AnimationState {
         rng: &mut impl Rng,
     ) {
         self.elapsed_secs += dt;
+        self.token_flash_cooldown = (self.token_flash_cooldown - dt).max(0.0);
         self.persistent.update(dt, whispers, san);
         self.san_corruption.update(dt, san, screen_area, rng);
         self.collapse.update(dt);
@@ -88,11 +92,14 @@ impl AnimationState {
         });
     }
 
-    /// Token 闪白：重复触发时重置计时器而非叠加
+    /// Token 闪白：1 秒冷却，避免 mock 模式下持续闪烁
     /// 需求 9.1, 9.2
     pub fn trigger_token_flash(&mut self, area: Rect) {
-        // 清除已有的 token flash 效果，避免叠加
-        self.effects.clear();
+        if self.token_flash_cooldown > 0.0 {
+            return; // 冷却中，跳过
+        }
+        self.token_flash_cooldown = 1.0; // 1 秒冷却
+        self.effects.retain(|_| false); // 清除旧 token flash
         self.effects.push(token_flash_effect(area));
     }
 
