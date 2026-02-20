@@ -132,13 +132,14 @@ impl Renderer {
         let inner = block.inner(area);
         frame.render_widget(block, area);
 
-        // 三列布局：协议名 | SAN 条 | 计时器
+        // 四列布局：协议名 | 心电图波形 | 计时器 | SAN值
         let cols = Layout::default()
             .direction(Direction::Horizontal)
             .constraints([
-                Constraint::Percentage(30),
-                Constraint::Percentage(40),
-                Constraint::Percentage(30),
+                Constraint::Percentage(20),
+                Constraint::Percentage(45),
+                Constraint::Percentage(20),
+                Constraint::Percentage(15),
             ])
             .split(inner);
 
@@ -149,20 +150,8 @@ impl Renderer {
             .alignment(Alignment::Left);
         frame.render_widget(title_widget, cols[0]);
 
-        // 中间：SAN 进度条
-        let san = game.san.current;
-        let san_pct = (san.clamp(0.0, 100.0) / 100.0) as f64;
-        let san_color = self.theme.san_color(san);
-        let san_label = format!(
-            "{}: {:.0}%",
-            locale.t("status.san_label"),
-            san
-        );
-        let gauge = Gauge::default()
-            .gauge_style(Style::default().fg(san_color).bg(self.theme.bg))
-            .ratio(san_pct)
-            .label(san_label);
-        frame.render_widget(gauge, cols[1]);
+        // 中间：心电图波形
+        app.animation.heartbeat.render(frame, cols[1], &self.theme);
 
         // 右侧：当前轮计时器
         let elapsed = chrono::Utc::now().signed_duration_since(cycle_start);
@@ -170,11 +159,20 @@ impl Renderer {
         let hours = total_secs / 3600;
         let minutes = (total_secs % 3600) / 60;
         let seconds = total_secs % 60;
-        let timer_text = format!("⏱ {:02}:{:02}:{:02}", hours, minutes, seconds);
+        let timer_text = format!("{:02}:{:02}:{:02}", hours, minutes, seconds);
         let timer_widget = Paragraph::new(timer_text)
             .style(Style::default().fg(self.theme.text))
             .alignment(Alignment::Right);
         frame.render_widget(timer_widget, cols[2]);
+
+        // 最右：SAN 值（紧凑文字）
+        let san = game.san.current;
+        let san_color = self.theme.san_color(san);
+        let san_text = format!("SAN:{:.0}%", san);
+        let san_widget = Paragraph::new(san_text)
+            .style(Style::default().fg(san_color).add_modifier(Modifier::BOLD))
+            .alignment(Alignment::Right);
+        frame.render_widget(san_widget, cols[3]);
     }
 
     /// 渲染 Tab 导航栏

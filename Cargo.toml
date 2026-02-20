@@ -4,6 +4,10 @@ version = "0.1.0"
 edition = "2021"
 description = "Abyss Protocol - A Cthulhu-cyberpunk CLI idle game driven by Claude Code token consumption"
 license = "MIT"
+authors = ["astnd"]
+repository = "https://github.com/astronerd/abyss_protocol"
+keywords = ["cli", "idle-game", "tui", "cthulhu", "ratatui"]
+categories = ["games", "command-line-utilities"]
 
 [dependencies]
 ratatui = "0.29"
