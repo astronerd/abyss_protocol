@@ -62,54 +62,36 @@ fn render_cultist_visualization(f: &mut Frame, area: Rect, app: &App, theme: &Th
 
     // 如果祭坛动画有信徒，使用动画渲染
     if !app.animation.altar.cultists.is_empty() {
+        // 注意：area_width/area_height 在 sync_cultists 时已设置
         app.animation.altar.render(f, inner, theme);
         return;
     }
 
-    // 否则使用静态网格渲染（初始状态/无信徒时）
-    let width = inner.width as usize;
-    let height = inner.height as usize;
-
-    let mut symbols: Vec<(String, Style)> = Vec::new();
-    for tier in CultistTier::ALL.iter() {
-        let data = tier.data();
-        let count = app.game_state.cultists.counts[tier.index()];
-        let color = tier_color(tier, theme);
-        let symbol = data.symbol;
-        for _ in 0..count {
-            symbols.push((symbol.to_string(), Style::default().fg(color)));
-        }
-    }
-
-    if symbols.is_empty() {
-        let empty_msg = Paragraph::new("...")
-            .style(Style::default().fg(theme.locked))
-            .alignment(Alignment::Center);
-        f.render_widget(empty_msg, inner);
+    // 否则显示空祭坛（无信徒时画三角形祭坛 + 提示）
+    if app.game_state.cultists.total_count() == 0 {
+        // 画一个简单的祭坛图案
+        let altar_lines = vec![
+            Line::from(Span::styled("", Style::default())),
+            Line::from(Span::styled("       △       ", Style::default().fg(theme.toxic_purple))),
+            Line::from(Span::styled("      ╱ ╲      ", Style::default().fg(theme.toxic_purple))),
+            Line::from(Span::styled("     ╱   ╲     ", Style::default().fg(theme.toxic_purple))),
+            Line::from(Span::styled("    ╱  ◈  ╲    ", Style::default().fg(theme.toxic_purple))),
+            Line::from(Span::styled("   ╱_______╲   ", Style::default().fg(theme.toxic_purple))),
+            Line::from(Span::styled("", Style::default())),
+            Line::from(Span::styled(
+                "...",
+                Style::default().fg(theme.locked),
+            )),
+        ];
+        let widget = Paragraph::new(altar_lines).alignment(Alignment::Center);
+        f.render_widget(widget, inner);
         return;
     }
-
-    let cols = width / 2;
-    if cols == 0 {
-        return;
-    }
-
-    let mut lines: Vec<Line> = Vec::new();
-    for row in 0..height {
-        let start = row * cols;
-        if start >= symbols.len() {
-            break;
-        }
-        let end = (start + cols).min(symbols.len());
-        let spans: Vec<Span> = symbols[start..end]
-            .iter()
-            .map(|(sym, style)| Span::styled(format!("{} ", sym), *style))
-            .collect();
-        lines.push(Line::from(spans));
-    }
-
-    let widget = Paragraph::new(lines);
-    f.render_widget(widget, inner);
+    // 信徒存在但动画还没同步（不应该到这里，但作为 fallback）
+    let empty_msg = Paragraph::new("...")
+        .style(Style::default().fg(theme.locked))
+        .alignment(Alignment::Center);
+    f.render_widget(empty_msg, inner);
 }
 
 /// 信徒统计摘要区域

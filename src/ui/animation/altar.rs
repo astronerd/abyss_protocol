@@ -371,6 +371,40 @@ impl AltarAnimations {
 
         let buf = frame.buffer_mut();
 
+        // ── 0. 渲染三角形祭坛图案（居中）──
+        let altar_art = [
+            "△",
+            "╱ ╲",
+            "╱   ╲",
+            "╱  ◈  ╲",
+            "╱_______╲",
+        ];
+        let art_height = altar_art.len() as u16;
+        let art_max_width = altar_art.iter().map(|l| l.chars().count()).max().unwrap_or(0) as u16;
+        let start_y = area.y + area.height.saturating_sub(art_height) / 2;
+        let start_x = area.x + area.width.saturating_sub(art_max_width) / 2;
+
+        for (i, line) in altar_art.iter().enumerate() {
+            let y = start_y + i as u16;
+            if y >= area.y + area.height {
+                break;
+            }
+            let line_width = line.chars().count() as u16;
+            let x = start_x + art_max_width.saturating_sub(line_width) / 2;
+            for (j, ch) in line.chars().enumerate() {
+                let cx = x + j as u16;
+                if cx >= area.x + area.width {
+                    break;
+                }
+                if ch != ' ' {
+                    if let Some(cell) = buf.cell_mut(ratatui::layout::Position::new(cx, y)) {
+                        cell.set_char(ch);
+                        cell.set_fg(theme.toxic_purple);
+                    }
+                }
+            }
+        }
+
         // ── 1. 渲染 T5+ 光晕（先渲染，信徒符号覆盖在上层）──
         let halo_positions = self.halo_positions();
         let halo_color = scale_color(theme.locked, 0.5);

@@ -390,7 +390,19 @@ impl App {
             let _ = self.save_manager.save(&self.game_state);
         }
 
-        // 6. 递增 tick_count
+        // 6. 自动同步信徒到祭坛动画（每帧检查数量变化）
+        let total_cultists: u32 = self.game_state.cultists.counts.iter().sum();
+        let anim_cultists = self.animation.altar.cultists.len() as u32;
+        if total_cultists != anim_cultists {
+            let area = ratatui::layout::Rect::new(
+                0, 0,
+                self.animation.altar.area_width.max(40),
+                self.animation.altar.area_height.max(15),
+            );
+            self.animation.altar.sync_cultists(&self.game_state.cultists, area, &mut self.rng);
+        }
+
+        // 7. 递增 tick_count
         self.tick_count += 1;
     }
 
