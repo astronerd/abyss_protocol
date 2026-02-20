@@ -105,93 +105,73 @@ fn render_cultist_stats(f: &mut Frame, area: Rect, app: &App, theme: &Theme) {
     let inner = block.inner(area);
     f.render_widget(block, area);
 
-    let mut lines: Vec<Line> = Vec::new();
+    // 两列布局：左列 T1-T5，右列 T6-T10
+    let cols = Layout::default()
+        .direction(Direction::Horizontal)
+        .constraints([Constraint::Percentage(50), Constraint::Percentage(50)])
+        .split(inner);
 
-    // 各等级信徒数量统计（一行显示）
-    let mut tier_spans: Vec<Span> = Vec::new();
-    for tier in CultistTier::ALL.iter() {
-        let data = tier.data();
+    // 渲染左列 T1-T5
+    let mut left_lines: Vec<Line> = Vec::new();
+    for i in 0..5 {
+        let tier = CultistTier::ALL[i];
+        let name = app.locale.t(tier.data().name_key);
         let count = app.game_state.cultists.counts[tier.index()];
-        let color = tier_color(tier, theme);
-        let name = app.locale.t(data.name_key);
+        let color = tier_color(&tier, theme);
+        left_lines.push(Line::from(vec![
+            Span::styled(format!("  T{} ", i + 1), Style::default().fg(theme.locked)),
+            Span::styled(format!("{:<8}", name), Style::default().fg(theme.text)),
+            Span::styled(
+                format!("{:>4}", count),
+                Style::default().fg(color).add_modifier(Modifier::BOLD),
+            ),
+        ]));
+    }
+    f.render_widget(Paragraph::new(left_lines), cols[0]);
 
-        if !tier_spans.is_empty() {
-            tier_spans.push(Span::styled(" │ ", Style::default().fg(theme.border)));
-        }
-        tier_spans.push(Span::styled(
-            data.symbol.to_string(),
-            Style::default().fg(color),
-        ));
-        tier_spans.push(Span::styled(
-            format!("{}: ", name),
-            Style::default().fg(theme.text),
-        ));
-        tier_spans.push(Span::styled(
-            format!("{}", count),
-            Style::default().fg(color).add_modifier(Modifier::BOLD),
-        ));
+    // 渲染右列 T6-T10
+    let mut right_lines: Vec<Line> = Vec::new();
+    for i in 5..10 {
+        let tier = CultistTier::ALL[i];
+        let name = app.locale.t(tier.data().name_key);
+        let count = app.game_state.cultists.counts[tier.index()];
+        let color = tier_color(&tier, theme);
+        right_lines.push(Line::from(vec![
+            Span::styled(format!("  T{} ", i + 1), Style::default().fg(theme.locked)),
+            Span::styled(format!("{:<8}", name), Style::default().fg(theme.text)),
+            Span::styled(
+                format!("{:>4}", count),
+                Style::default().fg(color).add_modifier(Modifier::BOLD),
+            ),
+        ]));
     }
 
-    // 分成两行显示（T1-T5 / T6-T10）以避免过长
-    let mut row1_spans: Vec<Span> = Vec::new();
-    let mut row2_spans: Vec<Span> = Vec::new();
-    for (i, tier) in CultistTier::ALL.iter().enumerate() {
-        let data = tier.data();
-        let count = app.game_state.cultists.counts[tier.index()];
-        let color = tier_color(tier, theme);
-        let name = app.locale.t(data.name_key);
-
-        let target = if i < 5 { &mut row1_spans } else { &mut row2_spans };
-        if !target.is_empty() {
-            target.push(Span::styled(" │ ", Style::default().fg(theme.border)));
-        }
-        target.push(Span::styled(
-            format!("{}", data.symbol),
-            Style::default().fg(color),
-        ));
-        target.push(Span::styled(
-            format!("{}:", name),
-            Style::default().fg(theme.text),
-        ));
-        target.push(Span::styled(
-            format!("{}", count),
-            Style::default().fg(color).add_modifier(Modifier::BOLD),
-        ));
-    }
-    lines.push(Line::from(row1_spans));
-    lines.push(Line::from(row2_spans));
-
-    // 总数 + 总产出速率
+    // 右列最后加总计行（如果有空间）
     let total_count = app.game_state.cultists.total_count();
     let production_per_sec = app
         .last_tick_result
         .as_ref()
         .map(|r| r.production.total_production_per_sec)
         .unwrap_or(0.0);
-
-    let total_label = app.locale.t("tab_labels.altar_total_production");
-    lines.push(Line::from(vec![
-        Span::styled(
-            format!("Σ: {} ", total_count),
-            Style::default()
-                .fg(theme.text)
-                .add_modifier(Modifier::BOLD),
-        ),
-        Span::styled("│ ", Style::default().fg(theme.border)),
-        Span::styled(
-            format!("{}: ", total_label),
-            Style::default().fg(theme.text),
-        ),
-        Span::styled(
-            format!("+{}/s", format_number(production_per_sec)),
-            Style::default()
-                .fg(theme.neon_green)
-                .add_modifier(Modifier::BOLD),
-        ),
-    ]));
-
-    let widget = Paragraph::new(lines);
-    f.render_widget(widget, inner);
+    if right_lines.len() < inner.height as usize {
+        right_lines.push(Line::from(vec![
+            Span::styled("  ----------", Style::default().fg(theme.border)),
+        ]));
+    }
+    if right_lines.len() < inner.height as usize {
+        let total_label = app.locale.t("tab_labels.altar_total_production");
+        right_lines.push(Line::from(vec![
+            Span::styled(
+                format!("  {} {} ", total_label, total_count),
+                Style::default().fg(theme.text).add_modifier(Modifier::BOLD),
+            ),
+            Span::styled(
+                format!("+{}/s", format_number(production_per_sec)),
+                Style::default().fg(theme.neon_green).add_modifier(Modifier::BOLD),
+            ),
+        ]));
+    }
+    f.render_widget(Paragraph::new(right_lines), cols[1]);
 }
 
 /// Oracle Log 区域（token 流入事件列表）
@@ -213,37 +193,35 @@ fn render_oracle_log(f: &mut Frame, area: Rect, app: &App, theme: &Theme) {
     let inner = block.inner(area);
     f.render_widget(block, area);
 
-    // Oracle Log 是占位内容（当前没有存储 token 事件历史）
-    // 显示最近的产出信息作为替代
     let mut lines: Vec<Line> = Vec::new();
 
     if let Some(ref tick) = app.last_tick_result {
         let prod = &tick.production;
 
-        // 显示产出分解
-        lines.push(Line::from(Span::styled(
-            format!("▸ {}/s", format_number(prod.total_production_per_sec)),
-            Style::default()
-                .fg(theme.neon_green)
-                .add_modifier(Modifier::BOLD),
-        )));
+        // 总产出
+        lines.push(Line::from(vec![
+            Span::styled("  ", Style::default()),
+            Span::styled(
+                format!("{}/s", format_number(prod.total_production_per_sec)),
+                Style::default().fg(theme.neon_green).add_modifier(Modifier::BOLD),
+            ),
+        ]));
         lines.push(Line::from(""));
 
-        // 信徒产出
+        // 产出分解
         lines.push(Line::from(Span::styled(
             format!(
-                "  ◈ {}: {}/s",
+                "  {} {}/s",
                 app.locale.t("tabs.cultists"),
                 format_number(prod.total_cultist_production)
             ),
             Style::default().fg(theme.ghost_blue),
         )));
 
-        // 节点独立产出
         if prod.node_independent_production > 0.0 {
             lines.push(Line::from(Span::styled(
                 format!(
-                    "  ◈ {}: {}/s",
+                    "  {} {}/s",
                     app.locale.t("tabs.nodes"),
                     format_number(prod.node_independent_production)
                 ),
@@ -251,29 +229,40 @@ fn render_oracle_log(f: &mut Frame, area: Rect, app: &App, theme: &Theme) {
             )));
         }
 
-        lines.push(Line::from(""));
+        // 加成信息（只显示非零的）
+        let has_bonuses = prod.global_bonus_pct > 0.0
+            || prod.dimension_bonus_pct > 0.0
+            || prod.synergy_bonus_pct > 0.0;
 
-        // 加成信息
+        if has_bonuses {
+            lines.push(Line::from(Span::styled(
+                "  ──────────",
+                Style::default().fg(theme.border),
+            )));
+        }
+
         if prod.global_bonus_pct > 0.0 {
             lines.push(Line::from(Span::styled(
-                format!("  ↑ Global: +{:.0}%", prod.global_bonus_pct * 100.0),
+                format!("  Global  +{:.0}%", prod.global_bonus_pct * 100.0),
                 Style::default().fg(theme.deep_gold),
             )));
         }
         if prod.dimension_bonus_pct > 0.0 {
             lines.push(Line::from(Span::styled(
-                format!("  ↑ Dimension: +{:.0}%", prod.dimension_bonus_pct * 100.0),
+                format!("  Dim     +{:.0}%", prod.dimension_bonus_pct * 100.0),
                 Style::default().fg(theme.amber),
             )));
         }
         if prod.synergy_bonus_pct > 0.0 {
             lines.push(Line::from(Span::styled(
-                format!("  ↑ Synergy: +{:.0}%", prod.synergy_bonus_pct * 100.0),
+                format!("  Synergy +{:.0}%", prod.synergy_bonus_pct * 100.0),
                 Style::default().fg(theme.cyan),
             )));
         }
+
+        // SAN 效率
         lines.push(Line::from(Span::styled(
-            format!("  ⚡ SAN eff: {:.0}%", prod.san_efficiency * 100.0),
+            format!("  SAN eff  {:.0}%", prod.san_efficiency * 100.0),
             Style::default().fg(theme.san_color(san)),
         )));
 
@@ -282,17 +271,14 @@ fn render_oracle_log(f: &mut Frame, area: Rect, app: &App, theme: &Theme) {
             lines.push(Line::from(""));
             lines.push(Line::from(Span::styled(
                 format!(
-                    "  ⚠ MUTATION +{} / -{:.1} SAN",
+                    "  MUTATION +{} / -{:.1} SAN",
                     format_number(mutation.whispers_gained),
                     mutation.san_cost
                 ),
-                Style::default()
-                    .fg(theme.toxic_purple)
-                    .add_modifier(Modifier::BOLD),
+                Style::default().fg(theme.toxic_purple).add_modifier(Modifier::BOLD),
             )));
         }
     } else {
-        // 无 tick 数据时的占位
         lines.push(Line::from(Span::styled(
             "  ...",
             Style::default().fg(theme.locked),
@@ -303,15 +289,13 @@ fn render_oracle_log(f: &mut Frame, area: Rect, app: &App, theme: &Theme) {
     if san < 30.0 {
         lines.push(Line::from(""));
         let glitch = if san < 10.0 {
-            "▓▓▓ C̷̛O̶R̸R̵U̶P̷T̸E̵D̷ ▓▓▓"
+            "  CORRUPTED"
         } else {
-            "░░░ signal degraded ░░░"
+            "  signal degraded"
         };
         lines.push(Line::from(Span::styled(
             glitch,
-            Style::default()
-                .fg(theme.blood_red)
-                .add_modifier(Modifier::SLOW_BLINK),
+            Style::default().fg(theme.blood_red).add_modifier(Modifier::SLOW_BLINK),
         )));
     }
 

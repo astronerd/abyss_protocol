@@ -235,12 +235,12 @@ impl Renderer {
         let inner = block.inner(area);
         frame.render_widget(block, area);
 
-        // 上下分割：资源概览 / ASCII Art
+        // 上下分割：资源概览 60% / ASCII Art 40%
         let parts = Layout::default()
             .direction(Direction::Vertical)
             .constraints([
-                Constraint::Percentage(50),
-                Constraint::Percentage(50),
+                Constraint::Percentage(60),
+                Constraint::Percentage(40),
             ])
             .split(inner);
 
@@ -248,37 +248,30 @@ impl Renderer {
         let whispers_label = locale.t("status.whispers_label");
         let truths_label = locale.t("status.truths_label");
         let production_label = locale.t("status.production_rate");
+        let san_label = locale.t("status.san_label");
 
         let production_per_sec = app.last_tick_result
             .as_ref()
             .map(|r| r.production.total_production_per_sec)
             .unwrap_or(0.0);
         let rate_str = format!("+{}/s", format::format_number(production_per_sec));
+        let san = game.san.current;
 
         let resource_lines = vec![
+            Line::from(""),
             Line::from(vec![
                 Span::styled(
-                    format!("{}: ", whispers_label),
+                    format!("  {}: ", whispers_label),
                     Style::default().fg(self.theme.text),
                 ),
                 Span::styled(
                     format::format_number(game.currency.whispers),
-                    Style::default().fg(self.theme.ghost_blue),
+                    Style::default().fg(self.theme.ghost_blue).add_modifier(Modifier::BOLD),
                 ),
             ]),
             Line::from(vec![
                 Span::styled(
-                    format!("{}: ", truths_label),
-                    Style::default().fg(self.theme.text),
-                ),
-                Span::styled(
-                    format!("{}", game.currency.forbidden_truths),
-                    Style::default().fg(self.theme.deep_gold),
-                ),
-            ]),
-            Line::from(vec![
-                Span::styled(
-                    format!("{}: ", production_label),
+                    format!("  {}: ", production_label),
                     Style::default().fg(self.theme.text),
                 ),
                 Span::styled(
@@ -286,24 +279,40 @@ impl Renderer {
                     Style::default().fg(self.theme.neon_green),
                 ),
             ]),
+            Line::from(""),
+            Line::from(vec![
+                Span::styled(
+                    format!("  {}: ", truths_label),
+                    Style::default().fg(self.theme.text),
+                ),
+                Span::styled(
+                    format!("{}", game.currency.forbidden_truths),
+                    Style::default().fg(self.theme.deep_gold).add_modifier(Modifier::BOLD),
+                ),
+            ]),
+            Line::from(vec![
+                Span::styled(
+                    format!("  {}: ", san_label),
+                    Style::default().fg(self.theme.text),
+                ),
+                Span::styled(
+                    format!("{:.0}%", san),
+                    Style::default().fg(self.theme.san_color(san)).add_modifier(Modifier::BOLD),
+                ),
+            ]),
         ];
         let resources_widget = Paragraph::new(resource_lines);
         frame.render_widget(resources_widget, parts[0]);
 
-        // 下半部分：深渊 ASCII Art
-        let art_title = locale.t("ui.abyss_art_title");
+        // 下半部分：深渊 ASCII Art（纯 ASCII，避免宽度问题）
         let art = vec![
-            Line::from(Span::styled(
-                format!("--- {} ---", art_title),
-                Style::default().fg(self.theme.toxic_purple),
-            )),
-            Line::from(Span::styled("     .  · .     ", Style::default().fg(self.theme.locked))),
-            Line::from(Span::styled("   · \\ | / ·   ", Style::default().fg(self.theme.locked))),
-            Line::from(Span::styled("    .-'---'-.   ", Style::default().fg(self.theme.toxic_purple))),
-            Line::from(Span::styled("   | ·   · |   ", Style::default().fg(self.theme.toxic_purple))),
-            Line::from(Span::styled("    '-...-'    ", Style::default().fg(self.theme.toxic_purple))),
-            Line::from(Span::styled("   · / | \\ ·   ", Style::default().fg(self.theme.locked))),
-            Line::from(Span::styled("     '  · '     ", Style::default().fg(self.theme.locked))),
+            Line::from(Span::styled("    .     .    ", Style::default().fg(self.theme.locked))),
+            Line::from(Span::styled("   .\\ | /.   ", Style::default().fg(self.theme.locked))),
+            Line::from(Span::styled("   .-'---'-.   ", Style::default().fg(self.theme.toxic_purple))),
+            Line::from(Span::styled("   |   *   |   ", Style::default().fg(self.theme.toxic_purple))),
+            Line::from(Span::styled("   '-.._..-'   ", Style::default().fg(self.theme.toxic_purple))),
+            Line::from(Span::styled("   ./ | \\.   ", Style::default().fg(self.theme.locked))),
+            Line::from(Span::styled("    '     '    ", Style::default().fg(self.theme.locked))),
         ];
         let art_widget = Paragraph::new(art).alignment(Alignment::Center);
         frame.render_widget(art_widget, parts[1]);
